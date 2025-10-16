@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statement Parser Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(145deg, #EEFF99 0%, #b9d48bff 50%, #d5eaacff 100%);
+            min-height: 100vh;
+            padding: 0;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background shapes */
+        .shape {
+            position: fixed;
+            border-radius: 50%;
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .shape-1 {
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, #111 0%, transparent 70%);
+            top: -100px;
+            right: 10%;
+            animation: float 20s infinite ease-in-out;
+        }
+        .shape-2 {
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, #EEFF99 0%, transparent 60%);
+            bottom: 5%;
+            left: 5%;
+            animation: float 15s infinite ease-in-out reverse;
+        }
+        .shape-3 {
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, #111 0%, transparent 70%);
+            top: 40%;
+            left: -50px;
+            animation: float 18s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        .wrapper {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            padding: 0 1rem;
+        }
+
+        /* Top Navigation Bar */
+        .top-bar {
+            background: rgba(17, 17, 17, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1.2rem 2.5rem;
+            border-radius: 0 0 2.5rem 2.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #EEFF99 0%, #bfff5d 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            box-shadow: 0 4px 12px rgba(238, 255, 153, 0.4);
+        }
+
+        .logo-text h1 {
+            color: #EEFF99;
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+        }
+
+        .logo-text p {
+            color: #999;
+            font-size: 0.85rem;
+            margin-top: 0.2rem;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .supported-banks {
+            background: rgba(238, 255, 153, 0.15);
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            color: #EEFF99;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(238, 255, 153, 0.3);
+        }
+
+        /* Main Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Left Sidebar - Upload Zone */
+        .upload-zone {
+            background: #000000ff;
+            border-radius: 1.8rem;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 2px solid #d4ff85;
+            height: fit-content;
+            position: sticky;
+            top: 2rem;
+        }
+
+        .zone-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .zone-header h2 {
+            color: #ffffffff;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .zone-header p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .drop-area {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 3px dashed #111;
+            border-radius: 1.5rem;
+            padding: 3rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drop-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #EEFF99 0%, #bfff5d 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .drop-area:hover::before {
+            opacity: 0.1;
+        }
+
+        .drop-area:hover {
+            border-color: #EEFF99;
+            transform: scale(1.02);
+        }
+
+        .drop-area.dragover {
+            border-color: #EEFF99;
+            border-style: solid;
+            background: rgba(238, 255, 153, 0.2);
+            transform: scale(1.05);
+        }
+
+        .drop-area.dragover::before {
+            opacity: 0.2;
+        }
+
+        .drop-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .drop-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 1rem;
+            background: linear-gradient(135deg, #111 0%, #2a2a2a 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+        }
+
+        .drop-text {
+            color: #111;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .drop-subtext {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Selected Files Display */
+        .files-display {
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .files-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .files-header h3 {
+            color: #EEFF99;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .files-count {
+            background: #111;
+            color: #EEFF99;
+            padding: 0.3rem 0.8rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .file-chip {
+            background: linear-gradient(135deg, #828282ff 0%, #e9ecef 100%);
+            padding: 0.8rem 1rem;
+            border-radius: 1rem;
+            margin-bottom: 0.6rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #EEFF99;
+            transition: all 0.2s;
+        }
+
+        .file-chip:hover {
+            transform: translateX(4px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex: 1;
+        }
+
+        .file-icon {
+            width: 36px;
+            height: 36px;
+            background: #111;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .file-details {
+            flex: 1;
+        }
+
+        .file-title {
+            color: #111;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .file-meta {
+            color: #666;
+            font-size: 0.75rem;
+        }
+
+        .remove-btn {
+            background: transparent;
+            border: 2px solid #111;
+            color: #111;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .remove-btn:hover {
+            background: #111;
+            color: #EEFF99;
+            transform: rotate(90deg);
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        .action-btn {
+            padding: 1rem;
+            border: none;
+            border-radius: 1.2rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .action-btn-parse {
+            background: linear-gradient(135deg, #111 0%, #2a2a2a 100%);
+            color: #EEFF99;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .action-btn-parse:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg, #EEFF99 0%, #bfff5d 100%);
+            color: #111;
+        }
+
+        .action-btn-parse:disabled {
+            background: #ccc;
+            color: #888;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .action-btn-clear {
+            background: linear-gradient(135deg, #111 0%, #2a2a2a 100%);
+            color: #EEFF99;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .action-btn-clear:hover {
+             transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg, #EEFF99 0%, #bfff5d 100%);
+            color: #111;
+        }
+
+        /* Right Side - Results Area */
+        .results-area {
+            min-height: 400px;
+        }
+
+        /* Loading State */
+        .loading-state {
+            display: none;
+            background: #000000ff;
+            border-radius: 1.8rem;
+            padding: 4rem 2rem;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 2px solid #d4ff85;
+        }
+
+        .pulse-loader {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 2rem;
+            position: relative;
+        }
+
+        .pulse-circle {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 6px solid #ffffffff;
+            border-radius: 50%;
+            opacity: 0;
+            animation: pulse 2s ease-out infinite;
+        }
+
+        .pulse-circle:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+
+        .pulse-circle:nth-child(3) {
+            animation-delay: 1s;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.5);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        .loading-text {
+            color: #ffffffff;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .loading-subtext {
+            color: #b1b1b1ff;
+            font-size: 0.95rem;
+        }
+
+        /* Welcome State */
+        .welcome-state {
+            background: #000000ff;
+            border-radius: 1.8rem;
+            padding: 3rem 2rem;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(77, 76, 76, 0.12);
+            border: 2px solid #9ecb16ff;
+        }
+
+        .welcome-icon {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 2rem;
+            background: linear-gradient(135deg, #EEFF99 0%, #bfff5d 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            box-shadow: 0 8px 24px rgba(238, 255, 153, 0.3);
+        }
+
+        .welcome-title {
+            color: #ffffffff;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .welcome-text {
+            color: #666;
+            font-size: 1rem;
+            line-height: 1.6;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .feature-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 1.5rem;
+            border-radius: 1.2rem;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: #EEFF99;
+            transform: translateY(-4px);
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .feature-title {
+            color: #111;
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-desc {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        /* Results Display */
+        .results-display {
+            display: none;
+        }
+
+        /* Stats Overview */
+        .stats-panel {
+            background: linear-gradient(135deg, #111 0%, #2a2a2a 100%);
+            border-radius: 1.8rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .stats-title {
+            color: #EEFF99;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(238, 255, 153, 0.1);
+            border-radius: 1rem;
+            border: 1px solid rgba(238, 255, 153, 0.2);
+        }
+
+        .stat-number {
+            color: #EEFF99;
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.3rem;
+            text-shadow: 0 2px 8px rgba(238, 255, 153, 0.3);
+        }
+
+        .stat-description {
+            color: #999;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 600;
+        }
+
+        /* Results Cards */
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .statement-card {
+            background: #000000ff;
+            border-radius: 1.8rem;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 2px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .statement-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #EEFF99 0%, #bfff5d 100%);
+        }
+
+        .statement-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.18);
+        }
+
+        .statement-card.success {
+            border-color: #2ecc71;
+        }
+
+        .statement-card.success::before {
+            background: #2ecc71;
+        }
+
+        .statement-card.partial {
+            border-color: #f39c12;
+        }
+
+        .statement-card.partial::before {
+            background: #f39c12;
+        }
+
+        .statement-card.error {
+            border-color: #e74c3c;
+        }
+
+        .statement-card.error::before {
+            background: #e74c3c;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f1f3f5;
+        }
+
+        .card-bank {
+            flex: 1;
+        }
+
+        .bank-logo {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #EEFF99 0%, #bfff5d 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 0.8rem;
+            box-shadow: 0 4px 12px rgba(238, 255, 153, 0.3);
+        }
+
+        .bank-title {
+            color: #d9d9d9ff;
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-bottom: 0.3rem;
+        }
+
+        .bank-subtitle {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        .status-indicator {
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-indicator.success {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .status-indicator.partial {
+            background: #f39c12;
+            color: white;
+        }
+
+        .status-indicator.error {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .card-data {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.2rem;
+        }
+
+        .data-field {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 1rem;
+            border-radius: 1rem;
+            border-left: 4px solid #EEFF99;
+        }
+
+        .field-label {
+            color: #666;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .field-value {
+            color: #111;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .field-value.missing {
+            color: #e74c3c;
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .error-message {
+            background: rgba(231, 76, 60, 0.1);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border-left: 4px solid #e74c3c;
+            margin-top: 1rem;
+        }
+
+        .error-message p {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+
+        /* Download Panel */
+        .download-panel {
+            display: none;
+            background: #000000ff;
+            border-radius: 1.8rem;
+            padding: 2rem;
+            margin-top: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border: 2px solid #d4ff85;
+            text-align: center;
+        }
+
+        .download-title {
+            color: #EEFF99;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .download-options {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .download-btn {
+            padding: 1rem 2.5rem;
+            background: linear-gradient(135deg, #111 0%, #2a2a2a 100%);
+            color: #EEFF99;
+            border: none;
+            border-radius: 1.2rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg, #EEFF99 0%, #bfff5d 100%);
+            color: #111;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .upload-zone {
+                position: relative;
+                top: 0;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .top-bar {
+                padding: 1rem 1.5rem;
+            }
+
+            .logo-text h1 {
+                font-size: 1.4rem;
+            }
+
+            .supported-banks {
+                display: none;
+            }
+
+            .cards-container {
+                grid-template-columns: 1fr;
+            }
+
+            .card-data {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .download-options {
+                flex-direction: column;
+            }
+
+            .download-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="shape shape-1"></div>
+    <div class="shape shape-2"></div>
+    <div class="shape shape-3"></div>
+
+    <div class="wrapper">
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="logo-section">
+                <div class="logo-icon">💳</div>
+                <div class="logo-text">
+                    <h1>Statement Parser Pro</h1>
+                    <p>Intelligent Credit Card Analysis</p>
+                </div>
+            </div>
+            <div class="top-actions">
+                <div class="supported-banks">
+                    AXIS • CITI • HDFC • ICICI • SILK
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-grid">
+            <!-- Upload Zone (Left) -->
+            <div class="upload-zone">
+                <div class="zone-header">
+                    <h2>Upload Statements</h2>
+                    <p>Maximum 5 PDFs, 10MB each</p>
+                </div>
+
+                <div class="drop-area" id="dropArea">
+                    <div class="drop-content">
+                        <div class="drop-icon">📄</div>
+                        <div class="drop-text">Drop files here</div>
+                        <div class="drop-subtext">or click to browse</div>
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdf" multiple>
+                </div>
+
+                <div class="files-display" id="filesDisplay">
+                    <div class="files-header">
+                        <h3>Selected Files</h3>
+                        <span class="files-count" id="filesCount">0</span>
+                    </div>
+                    <div id="filesList"></div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="action-btn action-btn-parse" id="parseBtn" disabled>
+                        <span></span> Parse Statements
+                    </button>
+                    <button class="action-btn action-btn-clear" id="clearBtn">
+                        <span>🗑️</span> Clear All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results Area (Right) -->
+            <div class="results-area">
+                <!-- Welcome State -->
+                <div class="welcome-state" id="welcomeState">
+                    <div class="welcome-icon">🚀</div>
+                    <h2 class="welcome-title">Ready to Parse Your Statements</h2>
+                    <p class="welcome-text">
+                        Upload your credit card statements and let our intelligent parser extract all the key information instantly.
+                    </p>
+                    <div class="feature-list">
+                        <div class="feature-card">
+                            <div class="feature-icon">⚡</div>
+                            <div class="feature-title">Lightning Fast</div>
+                            <div class="feature-desc">Process multiple files in seconds</div>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">🔒</div>
+                            <div class="feature-title">Secure</div>
+                            <div class="feature-desc">Your data stays private</div>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">🎯</div>
+                            <div class="feature-title">Accurate</div>
+                            <div class="feature-desc">Intelligent extraction</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading State -->
+                <div class="loading-state" id="loadingState">
+                    <div class="pulse-loader">
+                        <div class="pulse-circle"></div>
+                        <div class="pulse-circle"></div>
+                        <div class="pulse-circle"></div>
+                    </div>
+                    <div class="loading-text">Analyzing Statements</div>
+                    <div class="loading-subtext">This may take a few moments...</div>
+                </div>
+
+                <!-- Results Display -->
+                <div class="results-display" id="resultsDisplay">
+                    <!-- Stats Panel -->
+                    <div class="stats-panel">
+                        <h3 class="stats-title">Analysis Summary</h3>
+                        <div class="stats-grid" id="statsGrid"></div>
+                    </div>
+
+                    <!-- Cards Container -->
+                    <div class="cards-container" id="cardsContainer"></div>
+
+                    <!-- Download Panel -->
+                    <div class="download-panel" id="downloadPanel">
+                        <h3 class="download-title">Export Your Data</h3>
+                        <div class="download-options">
+                            <button class="download-btn" id="downloadJson">
+                                <span></span> Download JSON
+                            </button>
+                            <button class="download-btn" id="downloadCsv">
+                                <span></span> Download CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let selectedFiles = [];
+
+        // DOM Elements
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+        const filesDisplay = document.getElementById('filesDisplay');
+        const filesList = document.getElementById('filesList');
+        const filesCount = document.getElementById('filesCount');
+        const parseBtn = document.getElementById('parseBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const welcomeState = document.getElementById('welcomeState');
+        const loadingState = document.getElementById('loadingState');
+        const resultsDisplay = document.getElementById('resultsDisplay');
+        const statsGrid = document.getElementById('statsGrid');
+        const cardsContainer = document.getElementById('cardsContainer');
+        const downloadPanel = document.getElementById('downloadPanel');
+        const downloadJson = document.getElementById('downloadJson');
+        const downloadCsv = document.getElementById('downloadCsv');
+
+        // Click to upload
+        dropArea.addEventListener('click', (e) => {
+            if (e.target === dropArea || e.target.closest('.drop-content')) {
+                fileInput.click();
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        // Drag and drop events
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropArea.classList.add('dragover');
+        });
+
+        dropArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropArea.classList.remove('dragover');
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        // Handle files
+        function handleFiles(files) {
+            const pdfFiles = Array.from(files).filter(file => file.type === 'application/pdf');
+            
+            if (pdfFiles.length === 0) {
+                alert('⚠️ Please select PDF files only');
+                return;
+            }
+
+            if (selectedFiles.length + pdfFiles.length > 5) {
+                alert('⚠️ Maximum 5 files allowed. Please remove some files first.');
+                return;
+            }
+
+            // Check file sizes
+            const oversized = pdfFiles.filter(file => file.size > 10 * 1024 * 1024);
+            if (oversized.length > 0) {
+                alert('⚠️ Some files exceed 10MB limit');
+                return;
+            }
+
+            selectedFiles = [...selectedFiles, ...pdfFiles];
+            displayFiles();
+        }
+
+        // Display files
+        function displayFiles() {
+            if (selectedFiles.length === 0) {
+                filesDisplay.style.display = 'none';
+                parseBtn.disabled = true;
+                return;
+            }
+
+            filesDisplay.style.display = 'block';
+            parseBtn.disabled = false;
+            filesCount.textContent = selectedFiles.length;
+
+            filesList.innerHTML = selectedFiles.map((file, index) => `
+                <div class="file-chip">
+                    <div class="file-info">
+                        <div class="file-icon">📄</div>
+                        <div class="file-details">
+                            <div class="file-title">${file.name}</div>
+                            <div class="file-meta">${(file.size / 1024).toFixed(1)} KB</div>
+                        </div>
+                    </div>
+                    <button class="remove-btn" onclick="removeFile(${index})" title="Remove file">×</button>
+                </div>
+            `).join('');
+        }
+
+        // Remove file
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            displayFiles();
+        }
+        window.removeFile = removeFile;
+
+        // Clear all
+        clearBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            fileInput.value = '';
+            displayFiles();
+            welcomeState.style.display = 'block';
+            resultsDisplay.style.display = 'none';
+            loadingState.style.display = 'none';
+        });
+
+        // Parse statements
+        parseBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) return;
+
+            // Hide welcome, show loading
+            welcomeState.style.display = 'none';
+            loadingState.style.display = 'block';
+            resultsDisplay.style.display = 'none';
+
+            // Prepare form data
+            const formData = new FormData();
+            selectedFiles.forEach(file => {
+                formData.append('files[]', file);
+            });
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data.results, data.summary);
+                } else {
+                    alert('❌ Error: ' + data.error);
+                    welcomeState.style.display = 'block';
+                }
+            } catch (error) {
+                alert('❌ Error uploading files: ' + error.message);
+                welcomeState.style.display = 'block';
+            } finally {
+                loadingState.style.display = 'none';
+            }
+        });
+
+        // Display results
+        function displayResults(results, summary) {
+            resultsDisplay.style.display = 'block';
+            downloadPanel.style.display = 'block';
+
+            // Display stats
+            statsGrid.innerHTML = `
+                <div class="stat-box">
+                    <div class="stat-number">${summary.total}</div>
+                    <div class="stat-description">Total Files</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">${summary.successful}</div>
+                    <div class="stat-description">Successful</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">${summary.partial}</div>
+                    <div class="stat-description">Partial</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">${summary.errors}</div>
+                    <div class="stat-description">Errors</div>
+                </div>
+            `;
+
+            // Display cards
+            cardsContainer.innerHTML = results.map(result => {
+                if (result.status === 'error') {
+                    return `
+                        <div class="statement-card error">
+                            <div class="card-header">
+                                <div class="card-bank">
+                                    <div class="bank-logo">⚠️</div>
+                                    <div class="bank-title">${result.filename}</div>
+                                    <div class="bank-subtitle">Processing Failed</div>
+                                </div>
+                                <span class="status-indicator error">Error</span>
+                            </div>
+                            <div class="error-message">
+                                <p>${result.error}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const bankEmoji = {
+                    'axis': '',
+                    'citi': '',
+                    'hdfc': '',
+                    'icici': '',
+                    'silk': ''
+                };
+
+                return `
+                    <div class="statement-card ${result.status}">
+                        <div class="card-header">
+                            <div class="card-bank">
+                                <div class="bank-logo">${bankEmoji[result.bank] || ''}</div>
+                                <div class="bank-title">${(result.bank || 'Unknown').toUpperCase()}</div>
+                                <div class="bank-subtitle">${result.filename}</div>
+                            </div>
+                            <span class="status-indicator ${result.status}">${result.status}</span>
+                        </div>
+                        <div class="card-data">
+                            <div class="data-field">
+                                <div class="field-label">Cardholder</div>
+                                <div class="field-value ${!result.cardholder_name ? 'missing' : ''}">
+                                    ${result.cardholder_name || 'Not found'}
+                                </div>
+                            </div>
+                            <div class="data-field">
+                                <div class="field-label">Card Number</div>
+                                <div class="field-value ${!result.card_number ? 'missing' : ''}">
+                                    ${result.card_number || 'Not found'}
+                                </div>
+                            </div>
+                            <div class="data-field">
+                                <div class="field-label">Credit Limit</div>
+                                <div class="field-value ${!result.credit_limit ? 'missing' : ''}">
+                                    ${result.credit_limit || 'Not found'}
+                                </div>
+                            </div>
+                            <div class="data-field">
+                                <div class="field-label">Total Due</div>
+                                <div class="field-value ${!result.total_due ? 'missing' : ''}">
+                                    ${result.total_due || 'Not found'}
+                                </div>
+                            </div>
+                            <div class="data-field">
+                                <div class="field-label">Due Date</div>
+                                <div class="field-value ${!result.payment_due_date ? 'missing' : ''}">
+                                    ${result.payment_due_date || 'Not found'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Download handlers
+        downloadJson.addEventListener('click', () => {
+            window.location.href = '/download/json';
+        });
+
+        downloadCsv.addEventListener('click', () => {
+            window.location.href = '/download/csv';
+        });
+    </script>
+</body>
+</html>

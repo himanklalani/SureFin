@@ -1,0 +1,15 @@
+{
+  "total_records": 1,
+  "statements": [
+    {
+      "bank": "icici",
+      "filename": "ICICI.pdf",
+      "status": "success",
+      "cardholder_name": "MR Nishikanta Sahu",
+      "card_number": "7005",
+      "credit_limit": "60,000.00",
+      "total_due": "13,496.80",
+      "payment_due_date": "2022-09-05"
+    }
+  ]
+}

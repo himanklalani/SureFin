@@ -1,0 +1,2 @@
+bank,filename,cardholder_name,card_number,credit_limit,total_due,payment_due_date,status
+icici,ICICI.pdf,MR Nishikanta Sahu,7005,"60,000.00","13,496.80",2022-09-05,success
